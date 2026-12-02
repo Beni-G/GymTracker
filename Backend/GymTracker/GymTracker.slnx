@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GymTracker.Api/GymTracker.Api.csproj" />
+    <Project Path="src/GymTracker.Domain/GymTracker.Domain.csproj" />
+    <Project Path="src/GymTracker.Infrastructure/GymTracker.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+</Solution>

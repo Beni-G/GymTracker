@@ -1,0 +1,146 @@
+﻿using GymTracker.Domain.Enums;
+using GymTracker.Domain.Inputs;
+using GymTracker.Domain.ValueObjects;
+
+namespace GymTracker.Domain.Entities;
+
+public sealed class WorkoutSession
+{
+    private readonly List<WorkoutSet> _sets;
+
+    public long Id { get; private set; }
+    public DateOnly WorkoutDate { get; private set; }
+    public long? RoutineId { get; private set; }
+    public string? Notes { get; private set; }
+    public IReadOnlyCollection<WorkoutSet> Sets => _sets.AsReadOnly();
+
+    private WorkoutSession(
+        long id,
+        DateOnly workoutDate,
+        long? routineId,
+        string? notes,
+        List<WorkoutSet> sets)
+    {
+        Id = id;
+        WorkoutDate = workoutDate;
+        RoutineId = routineId;
+        Notes = notes;
+        _sets = sets;
+    }
+
+    public static WorkoutSession Create(
+        DateOnly workoutDate,
+        long? routineId = null,
+        string? notes = null)
+    {
+        ValidateRoutineId(routineId);
+
+        return new WorkoutSession(
+            0,
+            workoutDate,
+            routineId,
+            NormalizeNotes(notes),
+            []);
+    }
+
+    public static WorkoutSession Reconstitute(
+        long id,
+        DateOnly workoutDate,
+        long? routineId,
+        string? notes,
+        IEnumerable<WorkoutSet> sets)
+    {
+        if (id <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(id));
+        }
+
+        ValidateRoutineId(routineId);
+
+        return new WorkoutSession(
+            id,
+            workoutDate,
+            routineId,
+            NormalizeNotes(notes),
+            [.. sets]);
+    }
+
+    public void Update(
+        DateOnly workoutDate,
+        long? routineId,
+        string? notes,
+        IEnumerable<WorkoutSetDraft> sets)
+    {
+        ArgumentNullException.ThrowIfNull(sets);
+        ValidateRoutineId(routineId);
+
+        var drafts = sets.ToList();
+        ValidateUniqueExistingIds(drafts.Where(x => x.Id is > 0).Select(x => x.Id!.Value));
+
+        var currentById = _sets.Where(x => x.Id > 0).ToDictionary(x => x.Id);
+        var nextSets = new List<WorkoutSet>(drafts.Count);
+
+        foreach (var draft in drafts)
+        {
+            if (draft.Id is > 0 && currentById.TryGetValue(draft.Id.Value, out var existing))
+            {
+                existing.Update(
+                    draft.ExerciseId,
+                    draft.TrackingType,
+                    draft.SetNumber,
+                    draft.Performance,
+                    draft.Notes);
+                nextSets.Add(existing);
+            }
+            else
+            {
+                nextSets.Add(WorkoutSet.Create(
+                    draft.ExerciseId,
+                    draft.TrackingType,
+                    draft.SetNumber,
+                    draft.Performance,
+                    draft.Notes));
+            }
+        }
+
+        WorkoutDate = workoutDate;
+        RoutineId = routineId;
+        Notes = NormalizeNotes(notes);
+        _sets.Clear();
+        _sets.AddRange(nextSets);
+    }
+
+    public WorkoutSet LogSet(
+        long exerciseId,
+        TrackingType trackingType,
+        int setNumber,
+        SetPerformance performance,
+        string? notes = null)
+    {
+        var set = WorkoutSet.Create(exerciseId, trackingType, setNumber, performance, notes);
+        _sets.Add(set);
+        return set;
+    }
+
+    private static void ValidateRoutineId(long? routineId)
+    {
+        if (routineId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(routineId));
+        }
+    }
+
+    private static void ValidateUniqueExistingIds(IEnumerable<long> ids)
+    {
+        var list = ids.ToList();
+        if (list.Distinct().Count() != list.Count)
+        {
+            throw new InvalidOperationException("Duplicate workout set IDs are not allowed in a workout session update.");
+        }
+    }
+
+    private static string? NormalizeNotes(string? notes)
+    {
+        return string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+    }
+}
