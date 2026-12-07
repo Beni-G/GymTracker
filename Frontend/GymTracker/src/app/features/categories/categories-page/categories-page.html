@@ -1,0 +1,156 @@
+<div class="mx-auto max-w-3xl p-4 sm:p-6">
+  <div class="mb-4 flex flex-col gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold">Categories</h1>
+      <p class="text-xs text-gray-500">Press and hold a category to edit</p>
+    </div>
+
+    <div class="flex items-center justify-between gap-2">
+      <button
+        type="button"
+        pButton
+        severity="secondary"
+        [outlined]="true"
+        aria-label="Toggle sort order"
+        (click)="toggleSortDirection()"
+      >
+        <i
+          class="pi"
+          [class.pi-sort-alpha-down]="sortDirection() === 'asc'"
+          [class.pi-sort-alpha-up]="sortDirection() === 'desc'"
+          aria-hidden="true"
+        ></i>
+        <span>{{ sortDirection() === 'asc' ? 'A–Z' : 'Z–A' }}</span>
+      </button>
+
+      <button
+        type="button"
+        pButton
+        (click)="openCreateDialog()"
+      >
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        <span>New Category</span>
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="mb-4">
+      <p-message severity="error">{{ errorMessage() }}</p-message>
+    </div>
+  }
+
+  <p-table
+    [value]="sortedCategories()"
+    [loading]="loading()"
+    dataKey="id"
+  >
+    <ng-template #header>
+      <tr>
+        <th
+          scope="col"
+          class="border-b-2 border-gray-400 bg-gray-200 py-3 text-left text-xs font-bold tracking-wider text-gray-800 uppercase"
+        >
+          Category
+        </th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-category>
+      <tr
+        class="cursor-pointer select-none touch-manipulation active:bg-gray-100"
+        (pointerdown)="onRowPointerDown(category, $event)"
+        (pointermove)="onRowPointerMove($event)"
+        (pointerup)="onRowPointerUp()"
+        (pointercancel)="onRowPointerUp()"
+        (contextmenu)="$event.preventDefault()"
+        (click)="onRowClick($event)"
+      >
+        <td class="py-3.5 text-base font-medium">{{ category.name }}</td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td class="py-6 text-center text-gray-500">
+          No categories found.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <p-dialog
+    [header]="editingCategory() ? 'Edit Category' : 'New Category'"
+    [(visible)]="dialogVisible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '100%', 'max-width': '28rem' }"
+  >
+    <div class="flex flex-col gap-2 pt-2">
+      <label for="categoryName" class="text-sm font-medium">Name</label>
+      <input
+        id="categoryName"
+        pInputText
+        type="text"
+        [(ngModel)]="categoryName"
+        (keydown.enter)="saveCategory()"
+        placeholder="e.g. Chest, Back, Legs"
+        class="w-full"
+      />
+
+      @if (dialogError()) {
+        <p-message severity="error">{{ dialogError() }}</p-message>
+      }
+    </div>
+
+    <ng-template #footer>
+      <div class="flex w-full items-center justify-between gap-2">
+        <div>
+          @if (editingCategory()) {
+            <button
+              type="button"
+              pButton
+              severity="danger"
+              [text]="true"
+              [disabled]="saving()"
+              (click)="confirmDeleteCurrent()"
+            >
+              <i class="pi pi-trash" aria-hidden="true"></i>
+              <span>Delete</span>
+            </button>
+          }
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            pButton
+            severity="secondary"
+            [text]="true"
+            [disabled]="saving()"
+            (click)="dialogVisible = false"
+          >
+            <span>Cancel</span>
+          </button>
+          <button
+            type="button"
+            pButton
+            [disabled]="!categoryName.trim() || saving()"
+            (click)="saveCategory()"
+          >
+            @if (saving()) {
+              <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+            }
+            <span>{{ saving() ? 'Saving...' : 'Save' }}</span>
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <p-confirmdialog
+    [draggable]="false"
+    [style]="{ width: '100%', 'max-width': '24rem' }"
+  />
+</div>
