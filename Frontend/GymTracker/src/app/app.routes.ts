@@ -9,4 +9,11 @@ export const routes: Routes = [
                 (m) => m.CategoriesPageComponent
             ),
     },
+    {
+        path: 'exercises',
+        loadComponent: () =>
+            import('./features/exercises/exercises-page/exercises-page').then(
+                (m) => m.ExercisesPageComponent
+            ),
+    },
 ];

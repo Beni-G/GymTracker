@@ -1,0 +1,223 @@
+<div class="mx-auto max-w-3xl p-4 sm:p-6">
+  <div class="mb-4 flex flex-col gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold">Exercises</h1>
+      <p class="text-xs text-gray-500">Press and hold an exercise to edit</p>
+    </div>
+
+    <p-select
+      [options]="filterOptions()"
+      [ngModel]="selectedCategoryId()"
+      (ngModelChange)="onFilterChange($event)"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="All Categories"
+      class="w-full"
+    />
+
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          pButton
+          severity="secondary"
+          [outlined]="true"
+          (click)="toggleSortBy()"
+        >
+          <i class="pi pi-tag" aria-hidden="true"></i>
+          <span>{{ sortBy() === 'name' ? 'By Name' : 'By Category' }}</span>
+        </button>
+
+        <button
+          type="button"
+          pButton
+          severity="secondary"
+          [outlined]="true"
+          aria-label="Toggle sort order"
+          (click)="toggleSortDirection()"
+        >
+          <i
+            class="pi"
+            [class.pi-sort-alpha-down]="sortDirection() === 'asc'"
+            [class.pi-sort-alpha-up]="sortDirection() === 'desc'"
+            aria-hidden="true"
+          ></i>
+          <span>{{ sortDirection() === 'asc' ? 'A–Z' : 'Z–A' }}</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        pButton
+        (click)="openCreateDialog()"
+      >
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        <span>New Exercise</span>
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="mb-4">
+      <p-message severity="error">{{ errorMessage() }}</p-message>
+    </div>
+  }
+
+  <p-table
+    [value]="sortedExercises()"
+    [loading]="loading()"
+    dataKey="id"
+  >
+    <ng-template #header>
+      <tr>
+        <th
+          scope="col"
+          class="border-b-2 border-gray-400 bg-gray-200 py-3 text-left text-xs font-bold tracking-wider text-gray-800 uppercase"
+        >
+          Exercise
+        </th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-exercise>
+      <tr
+        class="cursor-pointer select-none touch-manipulation active:bg-gray-100"
+        (pointerdown)="onRowPointerDown(exercise, $event)"
+        (pointermove)="onRowPointerMove($event)"
+        (pointerup)="onRowPointerUp()"
+        (pointercancel)="onRowPointerUp()"
+        (contextmenu)="$event.preventDefault()"
+        (click)="onRowClick($event)"
+      >
+        <td class="py-3.5">
+          <div class="text-base font-medium">{{ exercise.name }}</div>
+          <div class="text-xs text-gray-500">
+            {{ getCategoryName(exercise.categoryId) }} · {{ getTrackingTypeLabel(exercise.trackingType) }}
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td class="py-6 text-center text-gray-500">
+          No exercises found.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <p-dialog
+    [header]="editingExercise() ? 'Edit Exercise' : 'New Exercise'"
+    [(visible)]="dialogVisible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '100%', 'max-width': '28rem' }"
+  >
+    <div class="flex flex-col gap-3 pt-2">
+      <div class="flex flex-col gap-1.5">
+        <label for="exerciseName" class="text-sm font-medium">Name</label>
+        <input
+          id="exerciseName"
+          pInputText
+          type="text"
+          [(ngModel)]="exerciseName"
+          (keydown.enter)="saveExercise()"
+          placeholder="e.g. Bench Press, Squat"
+          class="w-full"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="exerciseCategory" class="text-sm font-medium">Category</label>
+        <p-select
+          inputId="exerciseCategory"
+          [options]="categories()"
+          [(ngModel)]="exerciseCategoryId"
+          optionLabel="name"
+          optionValue="id"
+          placeholder="Select category"
+          class="w-full"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="exerciseTrackingType" class="text-sm font-medium">Tracking Type</label>
+        <p-select
+          inputId="exerciseTrackingType"
+          [options]="trackingTypeOptions"
+          [(ngModel)]="exerciseTrackingType"
+          optionLabel="label"
+          optionValue="value"
+          class="w-full"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="exerciseNotes" class="text-sm font-medium">Default Notes</label>
+        <input
+          id="exerciseNotes"
+          pInputText
+          type="text"
+          [(ngModel)]="exerciseDefaultNotes"
+          placeholder="Optional notes"
+          class="w-full"
+        />
+      </div>
+
+      @if (dialogError()) {
+        <p-message severity="error">{{ dialogError() }}</p-message>
+      }
+    </div>
+
+    <ng-template #footer>
+      <div class="flex w-full items-center justify-between gap-2">
+        <div>
+          @if (editingExercise()) {
+            <button
+              type="button"
+              pButton
+              severity="danger"
+              [text]="true"
+              [disabled]="saving()"
+              (click)="confirmDeleteCurrent()"
+            >
+              <i class="pi pi-trash" aria-hidden="true"></i>
+              <span>Delete</span>
+            </button>
+          }
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            pButton
+            severity="secondary"
+            [text]="true"
+            [disabled]="saving()"
+            (click)="dialogVisible = false"
+          >
+            <span>Cancel</span>
+          </button>
+          <button
+            type="button"
+            pButton
+            [disabled]="!exerciseName.trim() || exerciseCategoryId == null || saving()"
+            (click)="saveExercise()"
+          >
+            @if (saving()) {
+              <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+            }
+            <span>{{ saving() ? 'Saving...' : 'Save' }}</span>
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <p-confirmdialog
+    [draggable]="false"
+    [style]="{ width: '100%', 'max-width': '24rem' }"
+  />
+</div>
