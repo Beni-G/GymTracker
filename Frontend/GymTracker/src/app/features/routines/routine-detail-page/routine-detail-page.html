@@ -1,0 +1,276 @@
+<div class="mx-auto max-w-3xl p-4 sm:p-6">
+  <div class="mb-4 flex items-center justify-between gap-2">
+    <a
+      routerLink="/routines"
+      pButton
+      severity="secondary"
+      [text]="true"
+    >
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      <span>Back</span>
+    </a>
+
+    @if (routineId() != null) {
+      <button
+        type="button"
+        pButton
+        severity="danger"
+        [text]="true"
+        [disabled]="saving()"
+        (click)="confirmDelete()"
+      >
+        <i class="pi pi-trash" aria-hidden="true"></i>
+        <span>Delete</span>
+      </button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <div class="mb-4">
+      <p-message severity="error">{{ errorMessage() }}</p-message>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="py-8 text-center text-gray-500">Loading routine...</div>
+  } @else if (!errorMessage()) {
+    <div class="mb-6 flex flex-col gap-4 rounded-lg border border-gray-200 p-4">
+      <div class="flex flex-col gap-1.5">
+        <label for="routineDetailName" class="text-sm font-medium">Routine Name</label>
+        <input
+          id="routineDetailName"
+          pInputText
+          type="text"
+          [(ngModel)]="routineName"
+          (ngModelChange)="savedMessage.set(null)"
+          placeholder="Routine name"
+          class="w-full"
+        />
+      </div>
+
+      <label class="flex cursor-pointer items-center gap-2.5 select-none">
+        <input
+          type="checkbox"
+          [(ngModel)]="isArchived"
+          (ngModelChange)="savedMessage.set(null)"
+          class="h-4 w-4 rounded border-gray-300"
+        />
+        <span class="text-sm font-medium">Archived</span>
+      </label>
+    </div>
+
+    <div class="mb-3">
+      <h2 class="text-lg font-semibold">Exercises ({{ items().length }})</h2>
+    </div>
+
+    @if (items().length === 0) {
+      <div class="mb-4 rounded-lg border border-dashed border-gray-300 py-8 text-center text-sm text-gray-500">
+        No exercises in this routine yet.
+      </div>
+    } @else {
+      <div class="mb-4 flex flex-col gap-3">
+        @for (item of items(); track item.clientKey; let i = $index; let first = $first; let last = $last) {
+          <div class="flex flex-col gap-3 rounded-lg border border-gray-200 p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold tracking-wider text-gray-500 uppercase">
+                #{{ i + 1 }}
+              </span>
+
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  aria-label="Move exercise up"
+                  [disabled]="first || saving()"
+                  (click)="moveItem(i, -1)"
+                >
+                  <i class="pi pi-chevron-up" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  aria-label="Move exercise down"
+                  [disabled]="last || saving()"
+                  (click)="moveItem(i, 1)"
+                >
+                  <i class="pi pi-chevron-down" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="danger"
+                  [text]="true"
+                  aria-label="Remove exercise"
+                  [disabled]="saving()"
+                  (click)="removeItem(i)"
+                >
+                  <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-medium text-gray-600">Exercise</label>
+              <p-select
+                [options]="exercises()"
+                [ngModel]="item.exerciseId"
+                (ngModelChange)="onItemExerciseChange(i, $event)"
+                optionLabel="name"
+                optionValue="id"
+                placeholder="Select exercise"
+                class="w-full"
+              />
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <div class="flex flex-col gap-1.5 sm:w-44">
+                <label class="text-xs font-medium text-gray-600">Sets</label>
+                <p-inputnumber
+                  [(ngModel)]="item.targetSets"
+                  (ngModelChange)="savedMessage.set(null)"
+                  [min]="1"
+                  [max]="50"
+                  [showButtons]="true"
+                  class="w-full"
+                  inputStyleClass="w-full"
+                />
+              </div>
+
+              @if (getExerciseTrackingType(item.exerciseId) === TrackingType.WeightAndReps) {
+                <div class="grid grid-cols-2 gap-3 rounded-md border border-gray-200 bg-gray-50 p-3">
+                  <div class="flex flex-col gap-1.5">
+                    <label class="text-xs font-medium text-gray-600">Weight (kg)</label>
+                    <p-inputnumber
+                      [(ngModel)]="item.targetWeightKg"
+                      (ngModelChange)="savedMessage.set(null)"
+                      [min]="0"
+                      [step]="2.5"
+                      [minFractionDigits]="0"
+                      [maxFractionDigits]="2"
+                      class="w-full"
+                      inputStyleClass="w-full"
+                    />
+                  </div>
+
+                  <div class="flex flex-col gap-1.5">
+                    <label class="text-xs font-medium text-gray-600">Reps</label>
+                    <p-inputnumber
+                      [(ngModel)]="item.targetReps"
+                      (ngModelChange)="savedMessage.set(null)"
+                      [min]="1"
+                      [max]="500"
+                      class="w-full"
+                      inputStyleClass="w-full"
+                    />
+                  </div>
+                </div>
+              } @else if (getExerciseTrackingType(item.exerciseId) === TrackingType.RepsOnly) {
+                <div class="rounded-md border border-gray-200 bg-gray-50 p-3">
+                  <div class="flex flex-col gap-1.5 sm:max-w-48">
+                    <label class="text-xs font-medium text-gray-600">Reps</label>
+                    <p-inputnumber
+                      [(ngModel)]="item.targetReps"
+                      (ngModelChange)="savedMessage.set(null)"
+                      [min]="1"
+                      [max]="500"
+                      class="w-full"
+                      inputStyleClass="w-full"
+                    />
+                  </div>
+                </div>
+              } @else {
+                <div class="rounded-md border border-gray-200 bg-gray-50 p-3">
+                  <div class="mb-2 text-xs font-semibold text-gray-700">Duration</div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1.5">
+                      <label class="text-xs font-medium text-gray-600">Minutes</label>
+                      <p-inputnumber
+                        [(ngModel)]="item.targetDurationMinutes"
+                        (ngModelChange)="savedMessage.set(null)"
+                        [min]="0"
+                        [max]="600"
+                        class="w-full"
+                        inputStyleClass="w-full"
+                      />
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                      <label class="text-xs font-medium text-gray-600">Seconds</label>
+                      <p-inputnumber
+                        [(ngModel)]="item.targetDurationRemainderSeconds"
+                        (ngModelChange)="savedMessage.set(null)"
+                        [min]="0"
+                        [max]="59"
+                        class="w-full"
+                        inputStyleClass="w-full"
+                      />
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="mb-6">
+      <button
+        type="button"
+        pButton
+        severity="success"
+        [outlined]="true"
+        [disabled]="saving()"
+        class="w-full justify-center"
+        (click)="addItem()"
+      >
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        <span>Add Exercise</span>
+      </button>
+    </div>
+
+    @if (saveError()) {
+      <div class="mb-4">
+        <p-message severity="error">{{ saveError() }}</p-message>
+      </div>
+    }
+
+    @if (savedMessage()) {
+      <div class="mb-4">
+        <p-message severity="success">{{ savedMessage() }}</p-message>
+      </div>
+    }
+
+    <div class="flex items-center justify-end gap-2">
+      <a
+        routerLink="/routines"
+        pButton
+        severity="secondary"
+        [text]="true"
+        [class.pointer-events-none]="saving()"
+      >
+        <span>Cancel</span>
+      </a>
+      <button
+        type="button"
+        pButton
+        [disabled]="!canSave()"
+        (click)="saveRoutine()"
+      >
+        @if (saving()) {
+          <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+        }
+        <span>{{ saving() ? 'Saving...' : 'Save Changes' }}</span>
+      </button>
+    </div>
+  }
+
+  <p-confirmdialog
+    [draggable]="false"
+    [style]="{ width: '100%', 'max-width': '24rem' }"
+  />
+</div>

@@ -16,4 +16,18 @@ export const routes: Routes = [
                 (m) => m.ExercisesPageComponent
             ),
     },
+    {
+        path: 'routines',
+        loadComponent: () =>
+            import('./features/routines/routines-page/routines-page').then(
+                (m) => m.RoutinesPageComponent
+            ),
+    },
+    {
+        path: 'routines/:id',
+        loadComponent: () =>
+            import('./features/routines/routine-detail-page/routine-detail-page').then(
+                (m) => m.RoutineDetailPageComponent
+            ),
+    },
 ];
