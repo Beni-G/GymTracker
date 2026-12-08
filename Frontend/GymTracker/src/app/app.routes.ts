@@ -9,6 +9,7 @@ export const routes: Routes = [
                 (m) => m.CategoriesPageComponent
             ),
     },
+    
     {
         path: 'exercises',
         loadComponent: () =>
@@ -16,6 +17,7 @@ export const routes: Routes = [
                 (m) => m.ExercisesPageComponent
             ),
     },
+
     {
         path: 'routines',
         loadComponent: () =>
@@ -29,5 +31,20 @@ export const routes: Routes = [
             import('./features/routines/routine-detail-page/routine-detail-page').then(
                 (m) => m.RoutineDetailPageComponent
             ),
+    },
+
+    {
+        path: 'workouts',
+        loadComponent: () =>
+            import('./features/workouts/workouts-page/workouts-page').then(
+                (m) => m.WorkoutsPageComponent
+            ),
+    },
+    {
+        path: 'workouts/:id',
+        loadComponent: () =>
+            import(
+                './features/workouts/workout-session-detail-page/workout-session-detail-page'
+            ).then((m) => m.WorkoutSessionDetailPageComponent),
     },
 ];

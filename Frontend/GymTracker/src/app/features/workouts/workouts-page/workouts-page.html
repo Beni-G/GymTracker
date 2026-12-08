@@ -1,0 +1,163 @@
+<div class="mx-auto max-w-3xl p-4 sm:p-6">
+  <div class="mb-4 flex items-center justify-between gap-2">
+    <h1 class="text-xl font-semibold">Workouts</h1>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="mb-4">
+      <p-message severity="error">{{ errorMessage() }}</p-message>
+    </div>
+  }
+
+  <div class="mb-6 flex flex-col gap-4 rounded-lg border border-gray-200 p-4">
+    <h2 class="text-base font-semibold">Start New Session</h2>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="workoutDate" class="text-xs font-medium text-gray-600">Date</label>
+      <input
+        id="workoutDate"
+        pInputText
+        type="date"
+        [(ngModel)]="workoutDate"
+        class="w-full"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-medium text-gray-600">Starting Mode</label>
+      <p-select
+        [options]="routines()"
+        [(ngModel)]="selectedRoutineId"
+        optionLabel="name"
+        optionValue="id"
+        [showClear]="true"
+        placeholder="From scratch (or pick a routine)"
+        class="w-full"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="sessionNotes" class="text-xs font-medium text-gray-600">Session Notes</label>
+      <input
+        id="sessionNotes"
+        pInputText
+        type="text"
+        [(ngModel)]="sessionNotes"
+        placeholder="Optional notes (e.g., energy, focus)"
+        class="w-full"
+      />
+    </div>
+
+    <div class="flex justify-end">
+      <button
+        type="button"
+        pButton
+        severity="success"
+        [disabled]="!workoutDate || creating()"
+        (click)="startSession()"
+      >
+        @if (creating()) {
+          <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+        } @else {
+          <i class="pi pi-plus" aria-hidden="true"></i>
+        }
+        <span>{{ selectedRoutineId ? 'Start From Routine' : 'Start From Scratch' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="mb-3 flex flex-col gap-3 rounded-lg border border-gray-200 p-3.5">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <h2 class="text-base font-semibold">Sessions ({{ sessions().length }})</h2>
+
+      <p-select
+        [options]="periodOptions"
+        [ngModel]="selectedPeriod"
+        (ngModelChange)="onPeriodChange($event)"
+        optionLabel="label"
+        optionValue="value"
+        class="w-full sm:w-48"
+      />
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div class="flex flex-col gap-1">
+        <label for="filterFromDate" class="text-xs font-medium text-gray-600">From</label>
+        <input
+          id="filterFromDate"
+          pInputText
+          type="date"
+          [(ngModel)]="filterFromDate"
+          (ngModelChange)="onCustomDateChange()"
+          class="w-full"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="filterToDate" class="text-xs font-medium text-gray-600">To</label>
+        <input
+          id="filterToDate"
+          pInputText
+          type="date"
+          [(ngModel)]="filterToDate"
+          (ngModelChange)="onCustomDateChange()"
+          class="w-full"
+        />
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="py-8 text-center text-gray-500">Loading sessions...</div>
+  } @else if (sessions().length === 0) {
+    <div class="rounded-lg border border-dashed border-gray-300 py-8 text-center text-sm text-gray-500">
+      No workout sessions recorded for this period.
+    </div>
+  } @else {
+    <div class="flex flex-col gap-2.5">
+      @for (session of sessions(); track session.id) {
+        @let complete = isSessionComplete(session);
+        @let doneCount = getCompletedSetCount(session);
+        @let targetCount = getTargetSetCount(session);
+
+        <a
+          [routerLink]="['/workouts', session.id]"
+          class="flex items-center justify-between gap-3 rounded-lg border p-3.5 transition-colors"
+          [class.border-emerald-300]="complete"
+          [class.bg-emerald-50/40]="complete"
+          [class.hover:bg-emerald-50/70]="complete"
+          [class.border-amber-300]="!complete"
+          [class.bg-amber-50/40]="!complete"
+          [class.hover:bg-amber-50/70]="!complete"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-medium text-gray-900">{{ session.workoutDate }}</span>
+
+              @if (complete) {
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                  <i class="pi pi-check-circle text-[11px]" aria-hidden="true"></i>
+                  <span>Completed</span>
+                </span>
+              } @else {
+                <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                  <i class="pi pi-exclamation-circle text-[11px]" aria-hidden="true"></i>
+                  <span>Incomplete</span>
+                </span>
+              }
+            </div>
+
+            <div class="mt-1 text-xs text-gray-600">
+              <span>{{ doneCount }} / {{ targetCount }} set{{ targetCount === 1 ? '' : 's' }} completed</span>
+              @if (session.notes) {
+                <span> · {{ session.notes }}</span>
+              }
+            </div>
+          </div>
+
+          <i class="pi pi-chevron-right shrink-0 text-gray-400" aria-hidden="true"></i>
+        </a>
+      }
+    </div>
+  }
+</div>

@@ -7,9 +7,9 @@ public sealed record RepsOnlySet
 
     public RepsOnlySet(int reps, decimal? addedWeightKg = null)
     {
-        if (reps <= 0)
+        if (reps < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(reps), "Reps must be greater than zero.");
+            throw new ArgumentOutOfRangeException(nameof(reps), "Reps cannot be negative.");
         }
 
         if (addedWeightKg < 0)
