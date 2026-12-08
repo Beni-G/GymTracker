@@ -7,9 +7,9 @@ public sealed record DurationSet
 
     public DurationSet(int durationSeconds, decimal? addedWeightKg = null)
     {
-        if (durationSeconds <= 0)
+        if (durationSeconds < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(durationSeconds), "Duration must be greater than zero seconds.");
+            throw new ArgumentOutOfRangeException(nameof(durationSeconds), "Duration cannot be negative.");
         }
 
         if (addedWeightKg < 0)

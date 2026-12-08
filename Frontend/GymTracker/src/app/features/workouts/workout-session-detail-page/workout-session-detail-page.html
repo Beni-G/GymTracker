@@ -1,0 +1,491 @@
+<div class="mx-auto max-w-3xl p-4 sm:p-6">
+  <div class="mb-4 flex items-center justify-between gap-2">
+    <a routerLink="/workouts" pButton severity="secondary" [text]="true">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      <span>Workouts</span>
+    </a>
+
+    @if (sessionId() != null) {
+      <button
+        type="button"
+        pButton
+        severity="danger"
+        [text]="true"
+        [disabled]="saving()"
+        (click)="confirmDelete()"
+      >
+        <i class="pi pi-trash" aria-hidden="true"></i>
+        <span>Delete</span>
+      </button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <div class="mb-4">
+      <p-message severity="error">{{ errorMessage() }}</p-message>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="py-8 text-center text-gray-500">Loading session...</div>
+  } @else if (!errorMessage()) {
+    <div class="mb-6 flex flex-col gap-4 rounded-lg border border-gray-200 p-4">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="sessionDate" class="text-xs font-medium text-gray-600">Date</label>
+          <input
+            id="sessionDate"
+            pInputText
+            type="date"
+            [(ngModel)]="workoutDate"
+            (ngModelChange)="savedMessage.set(null)"
+            class="w-full"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-gray-600">Routine Reference</label>
+          <p-select
+            [options]="routines()"
+            [(ngModel)]="routineId"
+            (ngModelChange)="savedMessage.set(null)"
+            optionLabel="name"
+            optionValue="id"
+            [showClear]="true"
+            placeholder="None (ad-hoc workout)"
+            class="w-full"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="workoutNotes" class="text-xs font-medium text-gray-600">Session Notes</label>
+        <input
+          id="workoutNotes"
+          pInputText
+          type="text"
+          [(ngModel)]="notes"
+          (ngModelChange)="savedMessage.set(null)"
+          placeholder="Overall session notes"
+          class="w-full"
+        />
+      </div>
+
+      @if (routineId != null) {
+        <div class="flex justify-end">
+          <button
+            type="button"
+            pButton
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="saving()"
+            (click)="applyRoutineTemplate()"
+          >
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            <span>Load Routine Sets</span>
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="mb-3 flex items-center justify-between gap-2">
+      <h2 class="text-lg font-semibold">Exercises &amp; Sets ({{ sets().length }})</h2>
+    </div>
+
+    @if (exerciseGroups().length === 0) {
+      <div class="mb-4 rounded-lg border border-dashed border-gray-300 py-8 text-center text-sm text-gray-500">
+        No sets logged yet. Add an exercise or load sets from a routine.
+      </div>
+    } @else {
+      <div class="mb-4 flex flex-col gap-4">
+        @for (group of exerciseGroups(); track group.groupKey) {
+          <section class="rounded-xl border-2 border-slate-200 bg-slate-50/70 p-3.5 sm:p-4">
+            <!-- Group Header -->
+            <div class="mb-3 flex flex-col gap-2 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex-1">
+                <label class="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                  Exercise · {{ group.completedCount }} / {{ group.entries.length }} set{{ group.entries.length === 1 ? '' : 's' }} completed
+                </label>
+                <p-select
+                  [options]="exercises()"
+                  [ngModel]="group.exerciseId"
+                  (ngModelChange)="onGroupExerciseChange(group.exerciseId, $event)"
+                  optionLabel="name"
+                  optionValue="id"
+                  placeholder="Select exercise"
+                  class="w-full"
+                />
+              </div>
+
+              <div class="flex items-center gap-1 self-end sm:self-end">
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  (click)="setGroupCollapsedState(group.exerciseId, false)"
+                >
+                  <span>Expand All</span>
+                </button>
+                <button
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  (click)="setGroupCollapsedState(group.exerciseId, true)"
+                >
+                  <span>Collapse All</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Last Performance Shown Once Per Exercise -->
+            @if (group.lastPerformance; as lastPerf) {
+              <div class="mb-3 rounded-lg border border-amber-200/80 bg-amber-50/70 p-2.5 text-xs">
+                <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-semibold text-amber-950">
+                    Last session: {{ lastPerf.workoutDate }}
+                  </span>
+                  <button
+                    type="button"
+                    pButton
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (click)="applyAllLastSetsForExercise(group.exerciseId)"
+                  >
+                    <span>Copy All Last Sets</span>
+                  </button>
+                </div>
+
+                @if (lastPerf.sessionNotes) {
+                  <div class="mb-1.5 text-amber-900/85">
+                    Session note: "{{ lastPerf.sessionNotes }}"
+                  </div>
+                }
+
+                <div class="flex flex-col gap-1">
+                  @for (ls of lastPerf.sets; track ls.id) {
+                    <div class="flex items-center justify-between gap-2 text-amber-950/90">
+                      <span>{{ formatLastSetSummary(ls, group.exerciseId) }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Collapsible Sets Inside This Exercise Group -->
+            <div class="flex flex-col gap-2.5">
+              @for (entry of group.entries; track entry.set.clientKey) {
+                @let status = getSetStatus(entry.set);
+                @let matchingLastSet = group.lastPerformance ? (group.lastPerformance.sets[entry.exerciseSetNumber - 1] ?? group.lastPerformance.sets[group.lastPerformance.sets.length - 1]) : null;
+
+                <div
+                  class="rounded-lg border shadow-2xs"
+                  [class.border-emerald-300]="status === 'completed'"
+                  [class.bg-emerald-50/30]="status === 'completed'"
+                  [class.border-amber-300]="status === 'failed'"
+                  [class.bg-amber-50/40]="status === 'failed'"
+                  [class.border-gray-200]="status === 'pending'"
+                  [class.bg-white]="status === 'pending'"
+                >
+                  <!-- Set Header Bar (Click to Toggle Collapse) -->
+                  <div class="flex items-center justify-between gap-2 px-3 py-2">
+                    <button
+                      type="button"
+                      class="flex min-w-0 flex-1 items-center gap-2 text-left"
+                      (click)="toggleSetCollapsed(entry.flatIndex)"
+                    >
+                      <i
+                        class="pi text-xs text-gray-500"
+                        [class.pi-chevron-down]="!entry.set.collapsed"
+                        [class.pi-chevron-right]="entry.set.collapsed"
+                        aria-hidden="true"
+                      ></i>
+
+                      @if (status === 'completed') {
+                        <i class="pi pi-check-circle text-xs text-emerald-600" aria-hidden="true"></i>
+                      } @else if (status === 'failed') {
+                        <i class="pi pi-exclamation-circle text-xs text-amber-600" aria-hidden="true"></i>
+                      } @else {
+                        <i class="pi pi-circle text-xs text-gray-300" aria-hidden="true"></i>
+                      }
+
+                      <span class="text-xs font-bold text-gray-700 uppercase">
+                        Set #{{ entry.exerciseSetNumber }}
+                      </span>
+
+                      <span
+                        class="truncate text-xs"
+                        [class.text-gray-700]="status === 'completed'"
+                        [class.font-medium]="status !== 'pending'"
+                        [class.text-amber-800]="status === 'failed'"
+                        [class.text-gray-400]="status === 'pending'"
+                      >
+                        {{ formatCurrentSetSummary(entry.set) }}
+                      </span>
+                    </button>
+
+                    <div class="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        pButton
+                        severity="secondary"
+                        [text]="true"
+                        size="small"
+                        aria-label="Move set up"
+                        [disabled]="entry.flatIndex === 0 || saving()"
+                        (click)="moveSet(entry.flatIndex, -1)"
+                      >
+                        <i class="pi pi-chevron-up" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        pButton
+                        severity="secondary"
+                        [text]="true"
+                        size="small"
+                        aria-label="Move set down"
+                        [disabled]="entry.flatIndex === sets().length - 1 || saving()"
+                        (click)="moveSet(entry.flatIndex, 1)"
+                      >
+                        <i class="pi pi-chevron-down" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        pButton
+                        severity="danger"
+                        [text]="true"
+                        size="small"
+                        aria-label="Remove set"
+                        [disabled]="saving()"
+                        (click)="removeSet(entry.flatIndex)"
+                      >
+                        <i class="pi pi-times" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Expanded Set Editor -->
+                  @if (!entry.set.collapsed) {
+                    <div class="flex flex-col gap-3 border-t border-gray-100 p-3">
+                      @if (matchingLastSet) {
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded bg-gray-50 px-2.5 py-1.5 text-xs text-gray-600">
+                          <span>
+                            Ref: {{ formatLastSetSummary(matchingLastSet, group.exerciseId) }}
+                          </span>
+                          <button
+                            type="button"
+                            pButton
+                            severity="secondary"
+                            [text]="true"
+                            size="small"
+                            (click)="applyLastSetToRow(entry.flatIndex, matchingLastSet)"
+                          >
+                            <span>Use This Set</span>
+                          </button>
+                        </div>
+                      }
+
+                      @if (group.trackingType === TrackingType.WeightAndReps) {
+                        <div class="grid grid-cols-2 gap-3 rounded-md border border-gray-200 bg-gray-50 p-3">
+                          <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-medium text-gray-600">Weight (kg)</label>
+                            <p-inputnumber
+                              [(ngModel)]="entry.set.weightKg"
+                              (ngModelChange)="savedMessage.set(null)"
+                              [min]="0"
+                              [step]="2.5"
+                              [minFractionDigits]="0"
+                              [maxFractionDigits]="2"
+                              class="w-full"
+                              inputStyleClass="w-full"
+                            />
+                          </div>
+
+                          <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-medium text-gray-600">Reps</label>
+                            <p-inputnumber
+                              [(ngModel)]="entry.set.reps"
+                              (ngModelChange)="savedMessage.set(null)"
+                              [min]="0"
+                              [max]="500"
+                              class="w-full"
+                              inputStyleClass="w-full"
+                            />
+                          </div>
+                        </div>
+                      } @else if (group.trackingType === TrackingType.RepsOnly) {
+                        <div class="grid grid-cols-2 gap-3 rounded-md border border-gray-200 bg-gray-50 p-3">
+                          <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-medium text-gray-600">Reps</label>
+                            <p-inputnumber
+                              [(ngModel)]="entry.set.reps"
+                              (ngModelChange)="savedMessage.set(null)"
+                              [min]="0"
+                              [max]="500"
+                              class="w-full"
+                              inputStyleClass="w-full"
+                            />
+                          </div>
+
+                          <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-medium text-gray-600">Added Weight (kg)</label>
+                            <p-inputnumber
+                              [(ngModel)]="entry.set.weightKg"
+                              (ngModelChange)="savedMessage.set(null)"
+                              [min]="0"
+                              [step]="2.5"
+                              [minFractionDigits]="0"
+                              [maxFractionDigits]="2"
+                              placeholder="Optional"
+                              class="w-full"
+                              inputStyleClass="w-full"
+                            />
+                          </div>
+                        </div>
+                      } @else {
+                        <div class="flex flex-col gap-3 rounded-md border border-gray-200 bg-gray-50 p-3">
+                          <div>
+                            <div class="mb-2 text-xs font-semibold text-gray-700">Duration</div>
+                            <div class="grid grid-cols-2 gap-3">
+                              <div class="flex flex-col gap-1.5">
+                                <label class="text-xs font-medium text-gray-600">Minutes</label>
+                                <p-inputnumber
+                                  [(ngModel)]="entry.set.durationMinutes"
+                                  (ngModelChange)="savedMessage.set(null)"
+                                  [min]="0"
+                                  [max]="600"
+                                  class="w-full"
+                                  inputStyleClass="w-full"
+                                />
+                              </div>
+
+                              <div class="flex flex-col gap-1.5">
+                                <label class="text-xs font-medium text-gray-600">Seconds</label>
+                                <p-inputnumber
+                                  [(ngModel)]="entry.set.durationRemainderSeconds"
+                                  (ngModelChange)="savedMessage.set(null)"
+                                  [min]="0"
+                                  [max]="59"
+                                  class="w-full"
+                                  inputStyleClass="w-full"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          <div class="flex flex-col gap-1.5 sm:max-w-48">
+                            <label class="text-xs font-medium text-gray-600">Added Weight (kg)</label>
+                            <p-inputnumber
+                              [(ngModel)]="entry.set.weightKg"
+                              (ngModelChange)="savedMessage.set(null)"
+                              [min]="0"
+                              [step]="2.5"
+                              [minFractionDigits]="0"
+                              [maxFractionDigits]="2"
+                              placeholder="Optional"
+                              class="w-full"
+                              inputStyleClass="w-full"
+                            />
+                          </div>
+                        </div>
+                      }
+
+                      <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-medium text-gray-600">Set Notes</label>
+                        <input
+                          pInputText
+                          type="text"
+                          [(ngModel)]="entry.set.notes"
+                          (ngModelChange)="savedMessage.set(null)"
+                          placeholder="e.g., increase weight next session, RPE, form cue"
+                          class="w-full"
+                        />
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Add Set Within This Exercise Group -->
+            <div class="mt-3">
+              <button
+                type="button"
+                pButton
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                [disabled]="saving()"
+                class="w-full justify-center"
+                (click)="addSetForExercise(group.exerciseId)"
+              >
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                <span>Add Set</span>
+              </button>
+            </div>
+          </section>
+        }
+      </div>
+    }
+
+    <!-- Add Another Exercise Group at Bottom -->
+    <div class="mb-6">
+      <button
+        type="button"
+        pButton
+        severity="success"
+        [outlined]="true"
+        [disabled]="saving()"
+        class="w-full justify-center"
+        (click)="addExerciseGroup()"
+      >
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        <span>Add Exercise</span>
+      </button>
+    </div>
+
+    @if (saveError()) {
+      <div class="mb-4">
+        <p-message severity="error">{{ saveError() }}</p-message>
+      </div>
+    }
+
+    @if (savedMessage()) {
+      <div class="mb-4">
+        <p-message severity="success">{{ savedMessage() }}</p-message>
+      </div>
+    }
+
+    <div class="flex items-center justify-end gap-2">
+      <a
+        routerLink="/workouts"
+        pButton
+        severity="secondary"
+        [text]="true"
+        [class.pointer-events-none]="saving()"
+      >
+        <span>Done</span>
+      </a>
+      <button
+        type="button"
+        pButton
+        [disabled]="!canSave()"
+        (click)="saveSession()"
+      >
+        @if (saving()) {
+          <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+        }
+        <span>{{ saving() ? 'Saving...' : 'Save Changes' }}</span>
+      </button>
+    </div>
+  }
+
+  <p-confirmdialog
+    [draggable]="false"
+    [style]="{ width: '100%', 'max-width': '24rem' }"
+  />
+</div>
