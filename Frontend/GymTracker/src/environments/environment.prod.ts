@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://MY-API-DOMAIN/api',
+  apiBaseUrl: 'https://gymtracker-kn82.onrender.com',
 };
