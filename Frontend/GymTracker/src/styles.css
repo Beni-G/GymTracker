@@ -2,3 +2,8 @@
 @import "primeicons/primeicons.css";
 
 @layer base, primeng, utilities;
+
+
+html, body {
+  overscroll-behavior-y: contain;
+}
