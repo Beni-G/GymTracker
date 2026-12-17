@@ -1,0 +1,61 @@
+<form class="login-form" [formGroup]="form" (ngSubmit)="submit()">
+  @if (errorMessage(); as message) {
+    <p-message severity="error">{{ message }}</p-message>
+  }
+
+  <div class="field">
+    <label for="login-email">Email</label>
+    <input
+      id="login-email"
+      type="email"
+      pInputText
+      formControlName="email"
+      autocomplete="email"
+      placeholder="owner@example.com"
+    />
+    @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+      <small class="field-error">Email is required.</small>
+    } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
+      <small class="field-error">Enter a valid email address.</small>
+    }
+  </div>
+
+  <div class="field">
+    <label for="login-password">Password</label>
+    <input
+      id="login-password"
+      type="password"
+      pInputText
+      formControlName="password"
+      autocomplete="current-password"
+    />
+    @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+      <small class="field-error">Password is required.</small>
+    }
+  </div>
+
+  <div class="actions">
+    <button
+      pButton
+      type="submit"
+      class="w-full"
+      [disabled]="submitting()"
+    >
+      {{ submitting() ? 'Signing In...' : 'Sign In' }}
+    </button>
+
+    @if (showGuestOption()) {
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        class="w-full"
+        [disabled]="submitting()"
+        (click)="continueAsGuest()"
+      >
+        Continue as Guest
+      </button>
+    }
+  </div>
+</form>

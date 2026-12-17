@@ -7,24 +7,25 @@ namespace GymTracker.Infrastructure.Persistence.Repositories;
 
 public sealed class RoutineRepository(GymTrackerDbContext dbContext) : IRoutineRepository
 {
-    public async Task<Routine?> GetByIdAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<Routine?> GetByIdAsync(long userId, long id, CancellationToken cancellationToken = default)
     {
         var entity = await dbContext.Routines
             .AsNoTracking()
             .Include(x => x.Items)
-            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(x => x.UserId == userId && x.Id == id, cancellationToken);
 
         return entity?.ToDomain();
     }
 
     public async Task<IReadOnlyList<Routine>> GetAllAsync(
+        long userId,
         bool includeArchived = false,
         CancellationToken cancellationToken = default)
     {
         var query = dbContext.Routines
             .AsNoTracking()
             .Include(x => x.Items)
-            .AsQueryable();
+            .Where(x => x.UserId == userId);
 
         if (!includeArchived)
         {
@@ -50,8 +51,9 @@ public sealed class RoutineRepository(GymTrackerDbContext dbContext) : IRoutineR
     {
         var entity = await dbContext.Routines
             .Include(x => x.Items)
-            .FirstOrDefaultAsync(x => x.Id == routine.Id, cancellationToken)
-            ?? throw new InvalidOperationException($"Routine with ID {routine.Id} was not found.");
+            .FirstOrDefaultAsync(x => x.UserId == routine.UserId && x.Id == routine.Id, cancellationToken)
+            ?? throw new InvalidOperationException(
+                $"Routine with ID {routine.Id} for user {routine.UserId} was not found.");
 
         entity.Name = routine.Name;
         entity.IsArchived = routine.IsArchived;
@@ -87,10 +89,10 @@ public sealed class RoutineRepository(GymTrackerDbContext dbContext) : IRoutineR
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task DeleteAsync(long id, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(long userId, long id, CancellationToken cancellationToken = default)
     {
         await dbContext.Routines
-            .Where(x => x.Id == id)
+            .Where(x => x.UserId == userId && x.Id == id)
             .ExecuteDeleteAsync(cancellationToken);
     }
 }

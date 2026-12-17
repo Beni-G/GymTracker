@@ -1,14 +1,14 @@
-﻿using GymTracker.Domain.Enums;
+﻿using GymTracker.Domain.Entities.BaseTypes;
+using GymTracker.Domain.Enums;
 using GymTracker.Domain.Inputs;
 using GymTracker.Domain.ValueObjects;
 
 namespace GymTracker.Domain.Entities;
 
-public sealed class WorkoutSession
+public sealed class WorkoutSession : UserOwnedEntity
 {
     private readonly List<WorkoutSet> _sets;
 
-    public long Id { get; private set; }
     public DateOnly WorkoutDate { get; private set; }
     public long? RoutineId { get; private set; }
     public string? Notes { get; private set; }
@@ -16,51 +16,59 @@ public sealed class WorkoutSession
 
     private WorkoutSession(
         long id,
+        long userId,
         DateOnly workoutDate,
         long? routineId,
         string? notes,
-        List<WorkoutSet> sets)
+        List<WorkoutSet> sets) : base(id, userId)
     {
-        Id = id;
         WorkoutDate = workoutDate;
-        RoutineId = routineId;
+        RoutineId = EnsureValidNullableForeignKeyId(routineId, nameof(routineId), "RoutineId must be greater than zero when provided.");
         Notes = notes;
         _sets = sets;
     }
 
     public static WorkoutSession Create(
+        long userId,
         DateOnly workoutDate,
         long? routineId = null,
         string? notes = null)
     {
-        ValidateRoutineId(routineId);
+        var validRoutineId = EnsureValidNullableForeignKeyId(
+            routineId,
+            nameof(routineId),
+            "RoutineId must be greater than zero when provided.");
 
         return new WorkoutSession(
             0,
+            userId,
             workoutDate,
-            routineId,
+            validRoutineId,
             NormalizeNotes(notes),
             []);
     }
 
     public static WorkoutSession Reconstitute(
         long id,
+        long userId,
         DateOnly workoutDate,
         long? routineId,
         string? notes,
         IEnumerable<WorkoutSet> sets)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(id));
-        }
+        ArgumentNullException.ThrowIfNull(sets);
 
-        ValidateRoutineId(routineId);
+        var validId = EnsureValidPersistedId(id, nameof(id));
+        var validRoutineId = EnsureValidNullableForeignKeyId(
+            routineId,
+            nameof(routineId),
+            "RoutineId must be greater than zero when provided.");
 
         return new WorkoutSession(
-            id,
+            validId,
+            userId,
             workoutDate,
-            routineId,
+            validRoutineId,
             NormalizeNotes(notes),
             [.. sets]);
     }
@@ -72,7 +80,10 @@ public sealed class WorkoutSession
         IEnumerable<WorkoutSetDraft> sets)
     {
         ArgumentNullException.ThrowIfNull(sets);
-        ValidateRoutineId(routineId);
+        var validRoutineId = EnsureValidNullableForeignKeyId(
+            routineId,
+            nameof(routineId),
+            "RoutineId must be greater than zero when provided.");
 
         var drafts = sets.ToList();
         ValidateUniqueExistingIds(drafts.Where(x => x.Id is > 0).Select(x => x.Id!.Value));
@@ -104,7 +115,7 @@ public sealed class WorkoutSession
         }
 
         WorkoutDate = workoutDate;
-        RoutineId = routineId;
+        RoutineId = validRoutineId;
         Notes = NormalizeNotes(notes);
         _sets.Clear();
         _sets.AddRange(nextSets);
@@ -120,14 +131,6 @@ public sealed class WorkoutSession
         var set = WorkoutSet.Create(exerciseId, trackingType, setNumber, performance, notes);
         _sets.Add(set);
         return set;
-    }
-
-    private static void ValidateRoutineId(long? routineId)
-    {
-        if (routineId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(routineId));
-        }
     }
 
     private static void ValidateUniqueExistingIds(IEnumerable<long> ids)

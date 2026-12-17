@@ -1,8 +1,9 @@
-﻿namespace GymTracker.Infrastructure.Persistence.Entities;
+﻿using GymTracker.Infrastructure.Persistence.Entities.BaseTypes;
 
-public sealed class WorkoutSessionEntity
+namespace GymTracker.Infrastructure.Persistence.Entities;
+
+public sealed class WorkoutSessionEntity : UserOwnedDbEntity
 {
-    public long Id { get; set; }
     public DateOnly WorkoutDate { get; set; }
     public long? RoutineId { get; set; }
     public string? Notes { get; set; }

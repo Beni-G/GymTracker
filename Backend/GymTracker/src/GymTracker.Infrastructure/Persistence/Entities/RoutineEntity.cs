@@ -1,8 +1,9 @@
-﻿namespace GymTracker.Infrastructure.Persistence.Entities;
+﻿using GymTracker.Infrastructure.Persistence.Entities.BaseTypes;
 
-public sealed class RoutineEntity
+namespace GymTracker.Infrastructure.Persistence.Entities;
+
+public sealed class RoutineEntity : UserOwnedDbEntity
 {
-    public long Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public bool IsArchived { get; set; }
     public List<RoutineItemEntity> Items { get; set; } = [];

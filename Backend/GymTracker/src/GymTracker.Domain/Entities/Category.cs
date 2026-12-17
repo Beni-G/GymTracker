@@ -1,44 +1,31 @@
-﻿namespace GymTracker.Domain.Entities;
+﻿using GymTracker.Domain.Entities.BaseTypes;
 
-public sealed class Category
+namespace GymTracker.Domain.Entities;
+
+public sealed class Category : UserOwnedEntity
 {
-    public long Id { get; private set; }
-    public string Name { get; private set; } = string.Empty;
+    public string Name { get; private set; }
 
-    private Category(long id, string name)
+    private Category(long id, long userId, string name) : base(id, userId)
     {
-        Id = id;
         Name = name;
     }
 
-    public static Category Create(string name)
+    public static Category Create(long userId, string name)
     {
-        var normalizedName = ValidateAndNormalizeName(name);
-        return new Category(0, normalizedName);
+        var normalizedName = EnsureRequiredText(name, nameof(name), "Category name is required.", maxLength: 100);
+        return new Category(0, userId, normalizedName);
     }
 
-    public static Category Reconstitute(long id, string name)
+    public static Category Reconstitute(long id, long userId, string name)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(id), "Id must be greater than zero.");
-        }
-
-        return new Category(id, name.Trim());
+        var validId = EnsureValidPersistedId(id, nameof(id));
+        var normalizedName = EnsureRequiredText(name, nameof(name), "Category name is required.", maxLength: 100);
+        return new Category(validId, userId, normalizedName);
     }
 
     public void Rename(string name)
     {
-        Name = ValidateAndNormalizeName(name);
-    }
-
-    private static string ValidateAndNormalizeName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("Category name is required.", nameof(name));
-        }
-
-        return name.Trim();
+        Name = EnsureRequiredText(name, nameof(name), "Category name is required.", maxLength: 100);
     }
 }

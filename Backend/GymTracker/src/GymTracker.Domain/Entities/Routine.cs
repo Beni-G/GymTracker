@@ -1,43 +1,45 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using GymTracker.Domain.Entities.BaseTypes;
 
 namespace GymTracker.Domain.Entities;
 
-public sealed class Routine
+public sealed class Routine : UserOwnedEntity
 {
     private readonly List<RoutineItem> _items;
 
-    public long Id { get; private set; }
-    public string Name { get; private set; } = string.Empty;
+    public string Name { get; private set; }
     public bool IsArchived { get; private set; }
     public IReadOnlyCollection<RoutineItem> Items => _items.AsReadOnly();
 
-    private Routine(long id, string name, bool isArchived, List<RoutineItem> items)
+    private Routine(
+        long id,
+        long userId,
+        string name,
+        bool isArchived,
+        List<RoutineItem> items) : base(id, userId)
     {
-        Id = id;
         Name = name;
         IsArchived = isArchived;
         _items = items;
     }
 
-    public static Routine Create(string name)
+    public static Routine Create(long userId, string name)
     {
-        return new Routine(0, ValidateAndNormalizeName(name), false, []);
+        var normalizedName = EnsureRequiredText(name, nameof(name), "Routine name is required.");
+        return new Routine(0, userId, normalizedName, false, []);
     }
 
     public static Routine Reconstitute(
         long id,
+        long userId,
         string name,
         bool isArchived,
         IEnumerable<RoutineItem> items)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(id));
-        }
+        ArgumentNullException.ThrowIfNull(items);
 
-        return new Routine(id, ValidateAndNormalizeName(name), isArchived, [.. items]);
+        var validId = EnsureValidPersistedId(id, nameof(id));
+        var normalizedName = EnsureRequiredText(name, nameof(name), "Routine name is required.");
+        return new Routine(validId, userId, normalizedName, isArchived, [.. items]);
     }
 
     public void Update(string name, bool isArchived, IEnumerable<RoutineItemDraft> items)
@@ -76,7 +78,8 @@ public sealed class Routine
             }
         }
 
-        Name = ValidateAndNormalizeName(name);
+        var normalizedName = EnsureRequiredText(name, nameof(name), "Routine name is required.");
+        Name = normalizedName;
         IsArchived = isArchived;
         _items.Clear();
         _items.AddRange(nextItems);
@@ -106,16 +109,6 @@ public sealed class Routine
         {
             throw new InvalidOperationException("Duplicate routine item IDs are not allowed in a routine update.");
         }
-    }
-
-    private static string ValidateAndNormalizeName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("Routine name is required.", nameof(name));
-        }
-
-        return name.Trim();
     }
 }
 

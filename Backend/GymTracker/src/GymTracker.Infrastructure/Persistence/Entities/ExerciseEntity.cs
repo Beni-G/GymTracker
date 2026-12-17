@@ -1,10 +1,10 @@
 ﻿using GymTracker.Domain.Enums;
+using GymTracker.Infrastructure.Persistence.Entities.BaseTypes;
 
 namespace GymTracker.Infrastructure.Persistence.Entities;
 
-public sealed class ExerciseEntity
+public sealed class ExerciseEntity : UserOwnedDbEntity
 {
-    public long Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public long CategoryId { get; set; }
     public TrackingType TrackingType { get; set; }

@@ -15,6 +15,10 @@ public sealed class RoutineConfiguration : IEntityTypeConfiguration<RoutineEntit
             .HasColumnName("id")
             .UseIdentityAlwaysColumn();
 
+        builder.Property(x => x.UserId)
+            .HasColumnName("user_id")
+            .IsRequired();
+
         builder.Property(x => x.Name)
             .HasColumnName("name")
             .HasMaxLength(150)
@@ -24,11 +28,20 @@ public sealed class RoutineConfiguration : IEntityTypeConfiguration<RoutineEntit
             .HasColumnName("is_archived")
             .IsRequired();
 
+        builder.HasOne<UserEntity>()
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_routines_users_user_id");
+
         builder.HasMany(x => x.Items)
             .WithOne()
             .HasForeignKey(x => x.RoutineId)
             .OnDelete(DeleteBehavior.Cascade)
             .HasConstraintName("fk_routine_items_routines_routine_id");
+
+        builder.HasIndex(x => x.UserId)
+            .HasDatabaseName("ix_routines_user_id");
 
         builder.HasIndex(x => x.IsArchived)
             .HasDatabaseName("ix_routines_is_archived");

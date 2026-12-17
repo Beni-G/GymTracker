@@ -13,38 +13,43 @@ public sealed class WorkoutSessionService(
     IRoutineRepository routineRepository)
 {
     public async Task<IReadOnlyList<WorkoutSessionResponse>> GetByDateRangeAsync(
+        long userId,
         DateOnly? fromDate = null,
         DateOnly? toDate = null,
         CancellationToken cancellationToken = default)
     {
-        var sessions = await workoutSessionRepository.GetByDateRangeAsync(fromDate, toDate, cancellationToken);
-        return await MapToResponsesAsync(sessions, cancellationToken);
+        var sessions = await workoutSessionRepository.GetByDateRangeAsync(userId, fromDate, toDate, cancellationToken);
+        return await MapToResponsesAsync(userId, sessions, cancellationToken);
     }
 
     public async Task<WorkoutSessionResponse?> GetByIdAsync(
+        long userId,
         long id,
         CancellationToken cancellationToken = default)
     {
-        var session = await workoutSessionRepository.GetByIdAsync(id, cancellationToken);
-        return session is null ? null : await MapToResponseAsync(session, cancellationToken);
+        var session = await workoutSessionRepository.GetByIdAsync(userId, id, cancellationToken);
+        return session is null ? null : await MapToResponseAsync(userId, session, cancellationToken);
     }
 
     public async Task<WorkoutSessionResponse> CreateAsync(
+        long userId,
         CreateWorkoutSessionRequest request,
         CancellationToken cancellationToken = default)
     {
-        await ValidateRoutineExistsAsync(request.RoutineId, cancellationToken);
+        await ValidateRoutineExistsAsync(userId, request.RoutineId, cancellationToken);
 
         var session = WorkoutSession.Create(
+            userId,
             request.WorkoutDate,
             request.RoutineId,
             request.Notes);
 
         var createdWorkoutSession = await workoutSessionRepository.AddAsync(session, cancellationToken);
-        return await MapToResponseAsync(createdWorkoutSession, cancellationToken);
+        return await MapToResponseAsync(userId, createdWorkoutSession, cancellationToken);
     }
 
     public async Task<WorkoutSessionResponse?> UpdateAsync(
+        long userId,
         long id,
         UpdateWorkoutSessionRequest request,
         CancellationToken cancellationToken = default)
@@ -52,13 +57,13 @@ public sealed class WorkoutSessionService(
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Sets);
 
-        var session = await workoutSessionRepository.GetByIdAsync(id, cancellationToken);
+        var session = await workoutSessionRepository.GetByIdAsync(userId, id, cancellationToken);
         if (session is null)
         {
             return null;
         }
 
-        await ValidateRoutineExistsAsync(request.RoutineId, cancellationToken);
+        await ValidateRoutineExistsAsync(userId, request.RoutineId, cancellationToken);
 
         var distinctExerciseIds = request.Sets
             .Select(s => s.ExerciseId)
@@ -67,7 +72,7 @@ public sealed class WorkoutSessionService(
 
         var exercises = distinctExerciseIds.Length == 0
             ? []
-            : await exerciseRepository.GetByIdsAsync(distinctExerciseIds, cancellationToken);
+            : await exerciseRepository.GetByIdsAsync(userId, distinctExerciseIds, cancellationToken);
 
         var exercisesById = exercises.ToDictionary(e => e.Id);
 
@@ -107,25 +112,29 @@ public sealed class WorkoutSessionService(
 
         await workoutSessionRepository.UpdateAsync(session, cancellationToken);
 
-        var updated = await workoutSessionRepository.GetByIdAsync(id, cancellationToken);
-        return updated is null ? null : await MapToResponseAsync(updated, cancellationToken);
+        var updated = await workoutSessionRepository.GetByIdAsync(userId, id, cancellationToken);
+        return updated is null ? null : await MapToResponseAsync(userId, updated, cancellationToken);
     }
 
     public async Task<bool> DeleteAsync(
+        long userId,
         long id,
         CancellationToken cancellationToken = default)
     {
-        var existing = await workoutSessionRepository.GetByIdAsync(id, cancellationToken);
+        var existing = await workoutSessionRepository.GetByIdAsync(userId, id, cancellationToken);
         if (existing is null)
         {
             return false;
         }
 
-        await workoutSessionRepository.DeleteAsync(id, cancellationToken);
+        await workoutSessionRepository.DeleteAsync(userId, id, cancellationToken);
         return true;
     }
 
-    private async Task ValidateRoutineExistsAsync(long? routineId, CancellationToken cancellationToken)
+    private async Task ValidateRoutineExistsAsync(
+        long userId,
+        long? routineId,
+        CancellationToken cancellationToken)
     {
         if (!routineId.HasValue)
         {
@@ -137,7 +146,7 @@ public sealed class WorkoutSessionService(
             throw new ArgumentOutOfRangeException(nameof(routineId));
         }
 
-        var routine = await routineRepository.GetByIdAsync(routineId.Value, cancellationToken);
+        var routine = await routineRepository.GetByIdAsync(userId, routineId.Value, cancellationToken);
         if (routine is null)
         {
             throw new InvalidOperationException($"Routine with ID {routineId.Value} was not found.");
@@ -145,14 +154,16 @@ public sealed class WorkoutSessionService(
     }
 
     private async Task<WorkoutSessionResponse> MapToResponseAsync(
+        long userId,
         WorkoutSession session,
         CancellationToken cancellationToken)
     {
-        var responses = await MapToResponsesAsync([session], cancellationToken);
+        var responses = await MapToResponsesAsync(userId, [session], cancellationToken);
         return responses[0];
     }
 
     private async Task<IReadOnlyList<WorkoutSessionResponse>> MapToResponsesAsync(
+        long userId,
         IReadOnlyList<WorkoutSession> sessions,
         CancellationToken cancellationToken)
     {
@@ -169,7 +180,7 @@ public sealed class WorkoutSessionService(
 
         var exercises = exerciseIds.Length == 0
             ? []
-            : await exerciseRepository.GetByIdsAsync(exerciseIds, cancellationToken);
+            : await exerciseRepository.GetByIdsAsync(userId, exerciseIds, cancellationToken);
 
         var exerciseNamesById = exercises.ToDictionary(e => e.Id, e => e.Name);
 

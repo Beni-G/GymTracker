@@ -15,6 +15,10 @@ public sealed class ExerciseConfiguration : IEntityTypeConfiguration<ExerciseEnt
             .HasColumnName("id")
             .UseIdentityAlwaysColumn();
 
+        builder.Property(x => x.UserId)
+            .HasColumnName("user_id")
+            .IsRequired();
+
         builder.Property(x => x.Name)
             .HasColumnName("name")
             .HasMaxLength(150)
@@ -27,12 +31,18 @@ public sealed class ExerciseConfiguration : IEntityTypeConfiguration<ExerciseEnt
         builder.Property(x => x.TrackingType)
             .HasColumnName("tracking_type")
             .HasConversion<string>()
-            .HasMaxLength(32)
+            .HasMaxLength(50)
             .IsRequired();
 
         builder.Property(x => x.DefaultNotes)
             .HasColumnName("default_notes")
-            .HasMaxLength(1000);
+            .HasMaxLength(2000);
+
+        builder.HasOne<UserEntity>()
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_exercises_users_user_id");
 
         builder.HasOne<CategoryEntity>()
             .WithMany()
@@ -40,10 +50,10 @@ public sealed class ExerciseConfiguration : IEntityTypeConfiguration<ExerciseEnt
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_exercises_categories_category_id");
 
+        builder.HasIndex(x => x.UserId)
+            .HasDatabaseName("ix_exercises_user_id");
+
         builder.HasIndex(x => x.CategoryId)
             .HasDatabaseName("ix_exercises_category_id");
-
-        builder.HasIndex(x => x.Name)
-            .HasDatabaseName("ix_exercises_name");
     }
 }
