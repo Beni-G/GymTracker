@@ -5,7 +5,7 @@ export const routes: Routes = [
     {
         path: 'categories',
         loadComponent: () =>
-            import('./features/categories/categories-page/categories-page').then(
+            import('./features/categories/pages/categories-page/categories-page').then(
                 (m) => m.CategoriesPageComponent
             ),
     },
@@ -13,7 +13,7 @@ export const routes: Routes = [
     {
         path: 'exercises',
         loadComponent: () =>
-            import('./features/exercises/exercises-page/exercises-page').then(
+            import('./features/exercises/pages/exercises-page/exercises-page').then(
                 (m) => m.ExercisesPageComponent
             ),
     },
@@ -21,14 +21,14 @@ export const routes: Routes = [
     {
         path: 'routines',
         loadComponent: () =>
-            import('./features/routines/routines-page/routines-page').then(
+            import('./features/routines/pages/routines-page/routines-page').then(
                 (m) => m.RoutinesPageComponent
             ),
     },
     {
         path: 'routines/:id',
         loadComponent: () =>
-            import('./features/routines/routine-detail-page/routine-detail-page').then(
+            import('./features/routines/pages/routine-detail-page/routine-detail-page').then(
                 (m) => m.RoutineDetailPageComponent
             ),
     },
@@ -36,7 +36,7 @@ export const routes: Routes = [
     {
         path: 'workouts',
         loadComponent: () =>
-            import('./features/workouts/workouts-page/workouts-page').then(
+            import('./features/workouts/pages/workouts-page/workouts-page').then(
                 (m) => m.WorkoutsPageComponent
             ),
     },
@@ -44,7 +44,7 @@ export const routes: Routes = [
         path: 'workouts/:id',
         loadComponent: () =>
             import(
-                './features/workouts/workout-session-detail-page/workout-session-detail-page'
+                './features/workouts/pages/workout-session-detail-page/workout-session-detail-page'
             ).then((m) => m.WorkoutSessionDetailPageComponent),
     },
 ];

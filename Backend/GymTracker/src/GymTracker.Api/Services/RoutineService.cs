@@ -8,31 +8,41 @@ public sealed class RoutineService(
     IRoutineRepository routineRepository,
     IExerciseRepository exerciseRepository)
 {
-    public async Task<IReadOnlyList<RoutineResponse>> GetAllAsync(bool includeArchived = false, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<RoutineResponse>> GetAllAsync(
+        long userId,
+        bool includeArchived = false,
+        CancellationToken cancellationToken = default)
     {
-        var routines = await routineRepository.GetAllAsync(includeArchived, cancellationToken);
-        return await MapToResponsesAsync(routines, cancellationToken);
+        var routines = await routineRepository.GetAllAsync(userId, includeArchived, cancellationToken);
+        return await MapToResponsesAsync(userId, routines, cancellationToken);
     }
 
-    public async Task<RoutineResponse?> GetByIdAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<RoutineResponse?> GetByIdAsync(
+        long userId,
+        long id,
+        CancellationToken cancellationToken = default)
     {
-        var routine = await routineRepository.GetByIdAsync(id, cancellationToken);
-        return routine is null ? null : await MapToResponseAsync(routine, cancellationToken);
+        var routine = await routineRepository.GetByIdAsync(userId, id, cancellationToken);
+        return routine is null ? null : await MapToResponseAsync(userId, routine, cancellationToken);
     }
 
-    public async Task<RoutineResponse> CreateAsync(CreateRoutineRequest request, CancellationToken cancellationToken = default)
+    public async Task<RoutineResponse> CreateAsync(
+        long userId,
+        CreateRoutineRequest request,
+        CancellationToken cancellationToken = default)
     {
-        var routine = Routine.Create(request.Name);
+        var routine = Routine.Create(userId, request.Name);
         var createdRoutine = await routineRepository.AddAsync(routine, cancellationToken);
-        return await MapToResponseAsync(createdRoutine, cancellationToken);
+        return await MapToResponseAsync(userId, createdRoutine, cancellationToken);
     }
 
     public async Task<RoutineResponse?> UpdateAsync(
+        long userId,
         long id,
         UpdateRoutineRequest request,
         CancellationToken cancellationToken = default)
     {
-        var routine = await routineRepository.GetByIdAsync(id, cancellationToken);
+        var routine = await routineRepository.GetByIdAsync(userId, id, cancellationToken);
         if (routine is null)
         {
             return null;
@@ -40,7 +50,7 @@ public sealed class RoutineService(
 
         foreach (var exerciseId in request.Items.Select(x => x.ExerciseId).Distinct())
         {
-            var exists = await exerciseRepository.ExistsAsync(exerciseId, cancellationToken);
+            var exists = await exerciseRepository.ExistsAsync(userId, exerciseId, cancellationToken);
             if (!exists)
             {
                 throw new InvalidOperationException($"Exercise with ID {exerciseId} was not found.");
@@ -59,29 +69,38 @@ public sealed class RoutineService(
         routine.Update(request.Name, request.IsArchived, drafts);
         await routineRepository.UpdateAsync(routine, cancellationToken);
 
-        var updated = await routineRepository.GetByIdAsync(id, cancellationToken);
-        return updated is null ? null : await MapToResponseAsync(updated, cancellationToken); ;
+        var updated = await routineRepository.GetByIdAsync(userId, id, cancellationToken);
+        return updated is null ? null : await MapToResponseAsync(userId, updated, cancellationToken);
     }
 
-    public async Task<bool> DeleteAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteAsync(
+        long userId,
+        long id,
+        CancellationToken cancellationToken = default)
     {
-        var existing = await routineRepository.GetByIdAsync(id, cancellationToken);
+        var existing = await routineRepository.GetByIdAsync(userId, id, cancellationToken);
         if (existing is null)
         {
             return false;
         }
 
-        await routineRepository.DeleteAsync(id, cancellationToken);
+        await routineRepository.DeleteAsync(userId, id, cancellationToken);
         return true;
     }
 
-    private async Task<RoutineResponse> MapToResponseAsync(Routine routine, CancellationToken cancellationToken)
+    private async Task<RoutineResponse> MapToResponseAsync(
+        long userId,
+        Routine routine,
+        CancellationToken cancellationToken)
     {
-        var responses = await MapToResponsesAsync([routine], cancellationToken);
+        var responses = await MapToResponsesAsync(userId, [routine], cancellationToken);
         return responses[0];
     }
 
-    private async Task<IReadOnlyList<RoutineResponse>> MapToResponsesAsync(IReadOnlyList<Routine> routines, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<RoutineResponse>> MapToResponsesAsync(
+        long userId,
+        IReadOnlyList<Routine> routines,
+        CancellationToken cancellationToken)
     {
         if (routines.Count == 0)
         {
@@ -96,7 +115,7 @@ public sealed class RoutineService(
 
         var exercises = exerciseIds.Length == 0
             ? []
-            : await exerciseRepository.GetByIdsAsync(exerciseIds, cancellationToken);
+            : await exerciseRepository.GetByIdsAsync(userId, exerciseIds, cancellationToken);
 
         var exerciseNamesById = exercises.ToDictionary(e => e.Id, e => e.Name);
 

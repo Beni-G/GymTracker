@@ -21,6 +21,7 @@ internal static class RoutineMapper
 
         return Routine.Reconstitute(
             entity.Id,
+            entity.UserId,
             entity.Name,
             entity.IsArchived,
             items);
@@ -31,6 +32,7 @@ internal static class RoutineMapper
         return new RoutineEntity
         {
             Id = domain.Id,
+            UserId = domain.UserId,
             Name = domain.Name,
             IsArchived = domain.IsArchived,
             Items =

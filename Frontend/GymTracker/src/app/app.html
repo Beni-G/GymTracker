@@ -1,4 +1,30 @@
 <main class="min-h-dvh pb-20">
+  <header class="sticky top-0 z-20 flex items-center justify-between border-b border-gray-200 bg-white/95 px-4 py-2.5 backdrop-blur">
+    <span class="text-sm font-semibold text-gray-900">{{ title() }}</span>
+
+    @if (authService.isAuthenticated()) {
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        variant="outlined"
+        size="small"
+        (click)="logout()"
+      >
+        Log Out
+      </button>
+    } @else {
+      <button
+        pButton
+        type="button"
+        size="small"
+        (click)="openLoginDialog()"
+      >
+        Sign In
+      </button>
+    }
+  </header>
+
   <router-outlet />
 </main>
 
@@ -20,3 +46,15 @@
     }
   </div>
 </nav>
+
+<p-dialog
+  header="Sign In to GymTracker"
+  [visible]="authService.loginDialogVisible()"
+  (visibleChange)="authService.setLoginDialogVisible($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '24rem', maxWidth: '95vw' }"
+>
+  <app-login-page (authenticated)="onAuthenticated()" />
+</p-dialog>

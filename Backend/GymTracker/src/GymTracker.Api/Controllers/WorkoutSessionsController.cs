@@ -1,10 +1,13 @@
 ﻿using GymTracker.Api.Contracts.WorkoutSessions;
+using GymTracker.Api.Extensions;
 using GymTracker.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymTracker.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public sealed class WorkoutSessionsController(WorkoutSessionService workoutSessionService) : ControllerBase
 {
@@ -14,7 +17,12 @@ public sealed class WorkoutSessionsController(WorkoutSessionService workoutSessi
         [FromQuery] DateOnly? toDate,
         CancellationToken cancellationToken)
     {
-        var sessions = await workoutSessionService.GetByDateRangeAsync(fromDate, toDate, cancellationToken);
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var sessions = await workoutSessionService.GetByDateRangeAsync(userId, fromDate, toDate, cancellationToken);
         return Ok(sessions);
     }
 
@@ -23,7 +31,12 @@ public sealed class WorkoutSessionsController(WorkoutSessionService workoutSessi
         long id,
         CancellationToken cancellationToken)
     {
-        var session = await workoutSessionService.GetByIdAsync(id, cancellationToken);
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var session = await workoutSessionService.GetByIdAsync(userId, id, cancellationToken);
         return session is null ? NotFound() : Ok(session);
     }
 
@@ -32,9 +45,14 @@ public sealed class WorkoutSessionsController(WorkoutSessionService workoutSessi
         [FromBody] CreateWorkoutSessionRequest request,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
         try
         {
-            var created = await workoutSessionService.CreateAsync(request, cancellationToken);
+            var created = await workoutSessionService.CreateAsync(userId, request, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
         catch (ArgumentException ex)
@@ -53,9 +71,14 @@ public sealed class WorkoutSessionsController(WorkoutSessionService workoutSessi
         [FromBody] UpdateWorkoutSessionRequest request,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
         try
         {
-            var updated = await workoutSessionService.UpdateAsync(id, request, cancellationToken);
+            var updated = await workoutSessionService.UpdateAsync(userId, id, request, cancellationToken);
             return updated is null ? NotFound() : Ok(updated);
         }
         catch (ArgumentException ex)
@@ -73,7 +96,13 @@ public sealed class WorkoutSessionsController(WorkoutSessionService workoutSessi
         long id,
         CancellationToken cancellationToken)
     {
-        var deleted = await workoutSessionService.DeleteAsync(id, cancellationToken);
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var deleted = await workoutSessionService.DeleteAsync(userId, id, cancellationToken);
         return deleted ? NoContent() : NotFound();
     }
+
 }

@@ -9,6 +9,7 @@ internal static class ExerciseMapper
     {
         return Exercise.Reconstitute(
             entity.Id,
+            entity.UserId,
             entity.Name,
             entity.CategoryId,
             entity.TrackingType,
@@ -20,6 +21,7 @@ internal static class ExerciseMapper
         return new ExerciseEntity
         {
             Id = domain.Id,
+            UserId = domain.UserId,
             Name = domain.Name,
             CategoryId = domain.CategoryId,
             TrackingType = domain.TrackingType,

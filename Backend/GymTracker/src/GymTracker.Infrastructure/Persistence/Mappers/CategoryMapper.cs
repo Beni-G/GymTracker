@@ -7,7 +7,7 @@ internal static class CategoryMapper
 {
     public static Category ToDomain(this CategoryEntity entity)
     {
-        return Category.Reconstitute(entity.Id, entity.Name);
+        return Category.Reconstitute(entity.Id, entity.UserId, entity.Name);
     }
 
     public static CategoryEntity ToEntity(this Category domain)
@@ -15,6 +15,7 @@ internal static class CategoryMapper
         return new CategoryEntity
         {
             Id = domain.Id,
+            UserId = domain.UserId,
             Name = domain.Name
         };
     }

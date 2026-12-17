@@ -16,13 +16,13 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125142701_InitialCreate";
+    public override string LastMigrationId => "20261215202225_AddMultiUserSupport";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -42,11 +42,14 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)")
                     .HasColumnName("name");
 
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("user_id");
+
                 b.HasKey("Id");
 
-                b.HasIndex("Name")
-                    .IsUnique()
-                    .HasDatabaseName("ix_categories_name");
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_categories_user_id");
 
                 b.ToTable("categories");
             });
@@ -65,8 +68,8 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("category_id");
 
                 b.Property<string>("DefaultNotes")
-                    .HasMaxLength(1000)
-                    .HasColumnType("character varying(1000)")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
                     .HasColumnName("default_notes");
 
                 b.Property<string>("Name")
@@ -77,17 +80,21 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("TrackingType")
                     .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
                     .HasColumnName("tracking_type");
+
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("user_id");
 
                 b.HasKey("Id");
 
                 b.HasIndex("CategoryId")
                     .HasDatabaseName("ix_exercises_category_id");
 
-                b.HasIndex("Name")
-                    .HasDatabaseName("ix_exercises_name");
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_exercises_user_id");
 
                 b.ToTable("exercises");
             });
@@ -111,10 +118,17 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(150)")
                     .HasColumnName("name");
 
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("user_id");
+
                 b.HasKey("Id");
 
                 b.HasIndex("IsArchived")
                     .HasDatabaseName("ix_routines_is_archived");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_routines_user_id");
 
                 b.ToTable("routines");
             });
@@ -168,6 +182,55 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("routine_items");
             });
 
+        modelBuilder.Entity("GymTracker.Infrastructure.Persistence.Entities.UserEntity", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("DisplayName")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("display_name");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("email");
+
+                b.Property<bool>("IsGuest")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_guest");
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("password_hash");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("role");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Email")
+                    .IsUnique()
+                    .HasDatabaseName("ux_users_email");
+
+                b.ToTable("users");
+            });
+
         modelBuilder.Entity("GymTracker.Infrastructure.Persistence.Entities.WorkoutSessionEntity", b =>
             {
                 var id = b.Property<long>("Id")
@@ -186,6 +249,10 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint")
                     .HasColumnName("routine_id");
 
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("user_id");
+
                 b.Property<DateOnly>("WorkoutDate")
                     .HasColumnType("date")
                     .HasColumnName("workout_date");
@@ -194,6 +261,9 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RoutineId")
                     .HasDatabaseName("ix_workout_sessions_routine_id");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_workout_sessions_user_id");
 
                 b.HasIndex("WorkoutDate")
                     .HasDatabaseName("ix_workout_sessions_workout_date");
@@ -251,6 +321,16 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("workout_sets");
             });
 
+        modelBuilder.Entity("GymTracker.Infrastructure.Persistence.Entities.CategoryEntity", b =>
+            {
+                b.HasOne("GymTracker.Infrastructure.Persistence.Entities.UserEntity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_categories_users_user_id");
+            });
+
         modelBuilder.Entity("GymTracker.Infrastructure.Persistence.Entities.ExerciseEntity", b =>
             {
                 b.HasOne("GymTracker.Infrastructure.Persistence.Entities.CategoryEntity", null)
@@ -259,6 +339,23 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_exercises_categories_category_id");
+
+                b.HasOne("GymTracker.Infrastructure.Persistence.Entities.UserEntity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_exercises_users_user_id");
+            });
+
+        modelBuilder.Entity("GymTracker.Infrastructure.Persistence.Entities.RoutineEntity", b =>
+            {
+                b.HasOne("GymTracker.Infrastructure.Persistence.Entities.UserEntity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_routines_users_user_id");
             });
 
         modelBuilder.Entity("GymTracker.Infrastructure.Persistence.Entities.RoutineItemEntity", b =>
@@ -285,6 +382,13 @@ partial class GymTrackerDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("RoutineId")
                     .OnDelete(DeleteBehavior.SetNull)
                     .HasConstraintName("fk_workout_sessions_routines_routine_id");
+
+                b.HasOne("GymTracker.Infrastructure.Persistence.Entities.UserEntity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_workout_sessions_users_user_id");
             });
 
         modelBuilder.Entity("GymTracker.Infrastructure.Persistence.Entities.WorkoutSetEntity", b =>

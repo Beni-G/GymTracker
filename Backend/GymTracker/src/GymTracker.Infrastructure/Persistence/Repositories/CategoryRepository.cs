@@ -7,19 +7,20 @@ namespace GymTracker.Infrastructure.Persistence.Repositories;
 
 public sealed class CategoryRepository(GymTrackerDbContext dbContext) : ICategoryRepository
 {
-    public async Task<Category?> GetByIdAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<Category?> GetByIdAsync(long userId, long id, CancellationToken cancellationToken = default)
     {
         var entity = await dbContext.Categories
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(x => x.UserId == userId && x.Id == id, cancellationToken);
 
         return entity?.ToDomain();
     }
 
-    public async Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Category>> GetAllAsync(long userId, CancellationToken cancellationToken = default)
     {
         var entities = await dbContext.Categories
             .AsNoTracking()
+            .Where(x => x.UserId == userId)
             .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
 
@@ -27,6 +28,7 @@ public sealed class CategoryRepository(GymTrackerDbContext dbContext) : ICategor
     }
 
     public async Task<bool> ExistsByNameAsync(
+        long userId,
         string name,
         long? excludeId = null,
         CancellationToken cancellationToken = default)
@@ -36,7 +38,9 @@ public sealed class CategoryRepository(GymTrackerDbContext dbContext) : ICategor
         return await dbContext.Categories
             .AsNoTracking()
             .AnyAsync(
-                x => x.Name.ToLower() == normalized && (!excludeId.HasValue || x.Id != excludeId.Value),
+                x => x.UserId == userId
+                     && x.Name.ToLower() == normalized
+                     && (!excludeId.HasValue || x.Id != excludeId.Value),
                 cancellationToken);
     }
 
@@ -51,17 +55,18 @@ public sealed class CategoryRepository(GymTrackerDbContext dbContext) : ICategor
     public async Task UpdateAsync(Category category, CancellationToken cancellationToken = default)
     {
         var entity = await dbContext.Categories
-            .FirstOrDefaultAsync(x => x.Id == category.Id, cancellationToken)
-            ?? throw new InvalidOperationException($"Category with ID {category.Id} was not found.");
+            .FirstOrDefaultAsync(x => x.UserId == category.UserId && x.Id == category.Id, cancellationToken)
+            ?? throw new InvalidOperationException(
+                $"Category with ID {category.Id} for user {category.UserId} was not found.");
 
         entity.Name = category.Name;
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task DeleteAsync(long id, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(long userId, long id, CancellationToken cancellationToken = default)
     {
         await dbContext.Categories
-            .Where(x => x.Id == id)
+            .Where(x => x.UserId == userId && x.Id == id)
             .ExecuteDeleteAsync(cancellationToken);
     }
 }

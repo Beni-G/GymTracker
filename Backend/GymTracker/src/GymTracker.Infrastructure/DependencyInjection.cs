@@ -1,6 +1,9 @@
 ﻿using GymTracker.Domain.Repositories;
+using GymTracker.Infrastructure.Auth;
 using GymTracker.Infrastructure.Persistence;
+using GymTracker.Infrastructure.Persistence.Entities;
 using GymTracker.Infrastructure.Persistence.Repositories;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +28,13 @@ public static class DependencyInjection
         services.AddScoped<IExerciseRepository, ExerciseRepository>();
         services.AddScoped<IRoutineRepository, RoutineRepository>();
         services.AddScoped<IWorkoutSessionRepository, WorkoutSessionRepository>();
+
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<OwnerAuthOptions>(configuration.GetSection(OwnerAuthOptions.SectionName));
+
+        services.AddSingleton<IPasswordHasher<UserEntity>, PasswordHasher<UserEntity>>();
+        services.AddSingleton<JwtTokenService>();
+        services.AddScoped<DatabaseSeeder>();
 
         return services;
     }

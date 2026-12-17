@@ -1,24 +1,37 @@
 ﻿using GymTracker.Api.Contracts.Categories;
+using GymTracker.Api.Extensions;
 using GymTracker.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymTracker.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public sealed class CategoriesController(CategoryService categoryService) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<CategoryResponse>>> GetAll(CancellationToken cancellationToken)
     {
-        var categories = await categoryService.GetAllAsync(cancellationToken);
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var categories = await categoryService.GetAllAsync(userId, cancellationToken);
         return Ok(categories);
     }
 
     [HttpGet("{id:long}")]
     public async Task<ActionResult<CategoryResponse>> GetById(long id, CancellationToken cancellationToken)
     {
-        var category = await categoryService.GetByIdAsync(id, cancellationToken);
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var category = await categoryService.GetByIdAsync(userId, id, cancellationToken);
         return category is null ? NotFound() : Ok(category);
     }
 
@@ -27,9 +40,14 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
         [FromBody] CreateCategoryRequest request,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
         try
         {
-            var created = await categoryService.CreateAsync(request, cancellationToken);
+            var created = await categoryService.CreateAsync(userId, request, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
         catch (ArgumentException ex)
@@ -48,9 +66,14 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
         [FromBody] UpdateCategoryRequest request,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
         try
         {
-            var updated = await categoryService.UpdateAsync(id, request, cancellationToken);
+            var updated = await categoryService.UpdateAsync(userId, id, request, cancellationToken);
             return updated is null ? NotFound() : Ok(updated);
         }
         catch (ArgumentException ex)
@@ -66,7 +89,13 @@ public sealed class CategoriesController(CategoryService categoryService) : Cont
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
-        var deleted = await categoryService.DeleteAsync(id, cancellationToken);
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var deleted = await categoryService.DeleteAsync(userId, id, cancellationToken);
         return deleted ? NoContent() : NotFound();
     }
+
 }

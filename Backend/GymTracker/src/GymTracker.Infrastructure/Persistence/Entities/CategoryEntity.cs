@@ -1,7 +1,8 @@
-﻿namespace GymTracker.Infrastructure.Persistence.Entities;
+﻿using GymTracker.Infrastructure.Persistence.Entities.BaseTypes;
 
-public sealed class CategoryEntity
+namespace GymTracker.Infrastructure.Persistence.Entities;
+
+public sealed class CategoryEntity: UserOwnedDbEntity
 {
-    public long Id { get; set; }
     public string Name { get; set; } = string.Empty;
 }

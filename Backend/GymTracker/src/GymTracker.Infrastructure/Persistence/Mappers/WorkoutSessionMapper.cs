@@ -21,6 +21,7 @@ internal static class WorkoutSessionMapper
 
         return WorkoutSession.Reconstitute(
             entity.Id,
+            entity.UserId,
             entity.WorkoutDate,
             entity.RoutineId,
             entity.Notes,
@@ -32,6 +33,7 @@ internal static class WorkoutSessionMapper
         return new WorkoutSessionEntity
         {
             Id = domain.Id,
+            UserId = domain.UserId,
             WorkoutDate = domain.WorkoutDate,
             RoutineId = domain.RoutineId,
             Notes = domain.Notes,

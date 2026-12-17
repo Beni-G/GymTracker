@@ -1,72 +1,65 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using GymTracker.Domain.Entities.BaseTypes;
 using GymTracker.Domain.Enums;
 
 namespace GymTracker.Domain.Entities;
 
-public sealed class Exercise
+public sealed class Exercise : UserOwnedEntity
 {
-    public long Id { get; private set; }
-    public string Name { get; private set; } = string.Empty;
+    public string Name { get; private set; }
     public long CategoryId { get; private set; }
     public TrackingType TrackingType { get; private set; }
     public string? DefaultNotes { get; private set; }
 
     private Exercise(
         long id,
+        long userId,
         string name,
         long categoryId,
         TrackingType trackingType,
-        string? defaultNotes)
+        string? defaultNotes) : base(id, userId)
     {
-        Id = id;
         Name = name;
-        CategoryId = categoryId;
+        CategoryId = EnsureValidForeignKeyId(categoryId, nameof(categoryId), "CategoryId must be greater than zero.");
         TrackingType = trackingType;
         DefaultNotes = defaultNotes;
     }
 
     public static Exercise Create(
+        long userId,
         string name,
         long categoryId,
         TrackingType trackingType,
         string? defaultNotes = null)
     {
-        if (categoryId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(categoryId));
-        }
+        var normalizedName = EnsureRequiredText(name, nameof(name), "Exercise name is required.");
+        var validCategoryId = EnsureValidForeignKeyId(categoryId, nameof(categoryId), "CategoryId must be greater than zero.");
 
         return new Exercise(
             0,
-            ValidateAndNormalizeName(name),
-            categoryId,
+            userId,
+            normalizedName,
+            validCategoryId,
             trackingType,
             NormalizeNotes(defaultNotes));
     }
 
     public static Exercise Reconstitute(
         long id,
+        long userId,
         string name,
         long categoryId,
         TrackingType trackingType,
         string? defaultNotes)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(id));
-        }
-
-        if (categoryId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(categoryId));
-        }
+        var validId = EnsureValidPersistedId(id, nameof(id));
+        var normalizedName = EnsureRequiredText(name, nameof(name), "Exercise name is required.");
+        var validCategoryId = EnsureValidForeignKeyId(categoryId, nameof(categoryId), "CategoryId must be greater than zero.");
 
         return new Exercise(
-            id,
-            name.Trim(),
-            categoryId,
+            validId,
+            userId,
+            normalizedName,
+            validCategoryId,
             trackingType,
             NormalizeNotes(defaultNotes));
     }
@@ -77,25 +70,10 @@ public sealed class Exercise
         TrackingType trackingType,
         string? defaultNotes)
     {
-        if (categoryId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(categoryId));
-        }
-
-        Name = ValidateAndNormalizeName(name);
-        CategoryId = categoryId;
+        Name = EnsureRequiredText(name, nameof(name), "Exercise name is required.");
+        CategoryId = EnsureValidForeignKeyId(categoryId, nameof(categoryId), "CategoryId must be greater than zero.");
         TrackingType = trackingType;
         DefaultNotes = NormalizeNotes(defaultNotes);
-    }
-
-    private static string ValidateAndNormalizeName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("Exercise name is required.", nameof(name));
-        }
-
-        return name.Trim();
     }
 
     private static string? NormalizeNotes(string? notes)

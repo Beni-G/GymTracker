@@ -15,13 +15,22 @@ public sealed class CategoryConfiguration : IEntityTypeConfiguration<CategoryEnt
             .HasColumnName("id")
             .UseIdentityAlwaysColumn();
 
+        builder.Property(x => x.UserId)
+            .HasColumnName("user_id")
+            .IsRequired();
+
         builder.Property(x => x.Name)
             .HasColumnName("name")
             .HasMaxLength(100)
             .IsRequired();
 
-        builder.HasIndex(x => x.Name)
-            .IsUnique()
-            .HasDatabaseName("ix_categories_name");
+        builder.HasOne<UserEntity>()
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_categories_users_user_id");
+
+        builder.HasIndex(x => x.UserId)
+            .HasDatabaseName("ix_categories_user_id");
     }
 }

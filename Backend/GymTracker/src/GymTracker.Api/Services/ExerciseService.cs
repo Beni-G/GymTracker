@@ -9,28 +9,32 @@ public sealed class ExerciseService(
     ICategoryRepository categoryRepository)
 {
     public async Task<IReadOnlyList<ExerciseResponse>> GetAllAsync(
+        long userId,
         long? categoryId = null,
         CancellationToken cancellationToken = default)
     {
-        var exercises = await exerciseRepository.GetAllAsync(categoryId, cancellationToken);
+        var exercises = await exerciseRepository.GetAllAsync(userId, categoryId, cancellationToken);
         return exercises.Select(MapToResponse).ToList();
     }
 
     public async Task<ExerciseResponse?> GetByIdAsync(
+        long userId,
         long id,
         CancellationToken cancellationToken = default)
     {
-        var exercise = await exerciseRepository.GetByIdAsync(id, cancellationToken);
+        var exercise = await exerciseRepository.GetByIdAsync(userId, id, cancellationToken);
         return exercise is null ? null : MapToResponse(exercise);
     }
 
     public async Task<ExerciseResponse> CreateAsync(
+        long userId,
         CreateExerciseRequest request,
         CancellationToken cancellationToken = default)
     {
-        await EnsureCategoryExistsAsync(request.CategoryId, cancellationToken);
+        await EnsureCategoryExistsAsync(userId, request.CategoryId, cancellationToken);
 
         var exercise = Exercise.Create(
+            userId,
             request.Name,
             request.CategoryId,
             request.TrackingType,
@@ -41,17 +45,18 @@ public sealed class ExerciseService(
     }
 
     public async Task<ExerciseResponse?> UpdateAsync(
+        long userId,
         long id,
         UpdateExerciseRequest request,
         CancellationToken cancellationToken = default)
     {
-        var exercise = await exerciseRepository.GetByIdAsync(id, cancellationToken);
+        var exercise = await exerciseRepository.GetByIdAsync(userId, id, cancellationToken);
         if (exercise is null)
         {
             return null;
         }
 
-        await EnsureCategoryExistsAsync(request.CategoryId, cancellationToken);
+        await EnsureCategoryExistsAsync(userId, request.CategoryId, cancellationToken);
 
         exercise.Update(
             request.Name,
@@ -64,20 +69,22 @@ public sealed class ExerciseService(
     }
 
     public async Task<bool> DeleteAsync(
+        long userId,
         long id,
         CancellationToken cancellationToken = default)
     {
-        var existing = await exerciseRepository.GetByIdAsync(id, cancellationToken);
+        var existing = await exerciseRepository.GetByIdAsync(userId, id, cancellationToken);
         if (existing is null)
         {
             return false;
         }
 
-        await exerciseRepository.DeleteAsync(id, cancellationToken);
+        await exerciseRepository.DeleteAsync(userId, id, cancellationToken);
         return true;
     }
 
     private async Task EnsureCategoryExistsAsync(
+        long userId,
         long categoryId,
         CancellationToken cancellationToken)
     {
@@ -86,7 +93,7 @@ public sealed class ExerciseService(
             throw new ArgumentOutOfRangeException(nameof(categoryId), "CategoryId must be greater than zero.");
         }
 
-        var category = await categoryRepository.GetByIdAsync(categoryId, cancellationToken);
+        var category = await categoryRepository.GetByIdAsync(userId, categoryId, cancellationToken);
         if (category is null)
         {
             throw new InvalidOperationException($"Category with ID {categoryId} was not found.");

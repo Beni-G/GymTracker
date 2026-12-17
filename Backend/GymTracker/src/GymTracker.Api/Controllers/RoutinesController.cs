@@ -1,10 +1,13 @@
 ﻿using GymTracker.Api.Contracts.Routines;
+using GymTracker.Api.Extensions;
 using GymTracker.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymTracker.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public sealed class RoutinesController(RoutineService routineService) : ControllerBase
 {
@@ -13,7 +16,12 @@ public sealed class RoutinesController(RoutineService routineService) : Controll
         [FromQuery] bool includeArchived = false,
         CancellationToken cancellationToken = default)
     {
-        var routines = await routineService.GetAllAsync(includeArchived, cancellationToken);
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var routines = await routineService.GetAllAsync(userId, includeArchived, cancellationToken);
         return Ok(routines);
     }
 
@@ -22,7 +30,12 @@ public sealed class RoutinesController(RoutineService routineService) : Controll
         long id,
         CancellationToken cancellationToken)
     {
-        var routine = await routineService.GetByIdAsync(id, cancellationToken);
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var routine = await routineService.GetByIdAsync(userId, id, cancellationToken);
         return routine is null ? NotFound() : Ok(routine);
     }
 
@@ -31,9 +44,14 @@ public sealed class RoutinesController(RoutineService routineService) : Controll
         [FromBody] CreateRoutineRequest request,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
         try
         {
-            var created = await routineService.CreateAsync(request, cancellationToken);
+            var created = await routineService.CreateAsync(userId, request, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
         catch (ArgumentException ex)
@@ -48,9 +66,14 @@ public sealed class RoutinesController(RoutineService routineService) : Controll
         [FromBody] UpdateRoutineRequest request,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
         try
         {
-            var updated = await routineService.UpdateAsync(id, request, cancellationToken);
+            var updated = await routineService.UpdateAsync(userId, id, request, cancellationToken);
             return updated is null ? NotFound() : Ok(updated);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
@@ -64,7 +87,13 @@ public sealed class RoutinesController(RoutineService routineService) : Controll
         long id,
         CancellationToken cancellationToken)
     {
-        var deleted = await routineService.DeleteAsync(id, cancellationToken);
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var deleted = await routineService.DeleteAsync(userId, id, cancellationToken);
         return deleted ? NoContent() : NotFound();
     }
+
 }
