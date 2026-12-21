@@ -6,6 +6,7 @@ import { ButtonDirective } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { AuthService } from '../../../../core/auth/services/auth.service';
+import { BackendStatusService } from '../../../../core/services/backend-status.service';
 
 @Component({
   selector: 'app-login-page',
@@ -17,6 +18,7 @@ import { AuthService } from '../../../../core/auth/services/auth.service';
 export class LoginPageComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly backendStatus = inject(BackendStatusService);
 
   readonly showGuestOption = input<boolean>(true);
   readonly authenticated = output<void>();
