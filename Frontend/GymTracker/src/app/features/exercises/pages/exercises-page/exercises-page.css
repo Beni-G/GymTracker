@@ -1,0 +1,12 @@
+.gym-select-panel .p-select-list-container,
+.gym-select-panel .p-select-list {
+  max-height: 14rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.gym-select-panel .p-select-option {
+  touch-action: manipulation;
+}

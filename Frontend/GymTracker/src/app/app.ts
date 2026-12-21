@@ -4,6 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { AuthService } from './core/auth/services/auth.service';
 import { LoginPageComponent } from './features/auth/pages/login-page/login-page';
+import { BackendStatusService } from './core/services/backend-status.service';
 
 interface NavItem {
   label: string;
@@ -27,6 +28,7 @@ interface NavItem {
 export class App {
   private readonly router = inject(Router);
   protected readonly authService = inject(AuthService);
+  protected readonly backendStatus = inject(BackendStatusService);
 
   protected readonly title = signal('GymTracker');
 
