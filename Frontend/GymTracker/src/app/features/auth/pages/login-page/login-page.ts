@@ -18,7 +18,7 @@ import { BackendStatusService } from '../../../../core/services/backend-status.s
 export class LoginPageComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
-  private readonly backendStatus = inject(BackendStatusService);
+  protected readonly backendStatus = inject(BackendStatusService);
 
   readonly showGuestOption = input<boolean>(true);
   readonly authenticated = output<void>();

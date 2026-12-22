@@ -7,12 +7,13 @@ import { ConfirmationService } from 'primeng/api';
 import Aura from '@primeuix/themes/aura';
 import { provideServiceWorker } from '@angular/service-worker';
 import { authInterceptor } from './core/auth/interceptors/auth.interceptor';
+import { coldStartInterceptor } from './core/interceptors/cold-start.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, coldStartInterceptor])),
     ConfirmationService,
     providePrimeNG({
       theme: {
